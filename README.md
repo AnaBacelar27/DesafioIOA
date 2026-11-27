@@ -48,6 +48,8 @@ DesafioIOA/
 ├── docker-compose.yml         Serviços site (8080) e dev (8081)
 ├── docker/nginx.conf          Configuração do servidor
 ├── index.html                 Landing: ensino, espaço premium, networking, cursos em destaque
+├── admin/
+│   └── index.html             Painel administrativo (acesse /admin)
 ├── pages/
 │   ├── cursos.html            Catálogo: busca, filtros, ordenação
 │   └── curso-detalhes.html    ?id=<curso> — página do curso + reserva de vaga
@@ -55,18 +57,34 @@ DesafioIOA/
 │   ├── global.css             Tokens (cores, tipografia, espaçamento), base
 │   ├── components.css         Botões, navbar, cards, lotação, modal, lightbox, formulários, footer
 │   ├── pages.css              Layouts específicos de cada página
-│   └── responsive.css         Breakpoints 1200 / 1024 / 720 / 400 px
+│   ├── responsive.css         Breakpoints 1200 / 1024 / 720 / 400 px
+│   └── admin.css              Estilos do painel /admin
 ├── js/
-│   ├── data.js                Dados e configuração (substituível por API)
+│   ├── data.js                Dados, textos da página inicial e armazenamento das edições do painel
 │   ├── main.js                Núcleo: ícones, API simulada, header/footer, cards, modal, lightbox, toast, home
 │   ├── forms.js               Validação de formulários (usada na reserva de vaga)
-│   └── cursos.js              Catálogo, filtros, página do curso, reserva em 3 etapas
+│   ├── cursos.js              Catálogo, filtros, página do curso, reserva em 3 etapas
+│   └── admin.js               Painel: cursos/eventos, docentes, página inicial, inscrições, backup
 └── assets/
     ├── images/                Fotografias oficiais (site redeioa.com.br)
     │   └── professores/       PNGs recortados dos docentes (a adicionar)
     ├── logos/                 Logomarcas extraídas do manual oficial (cor e versão branca)
     └── icons/                 Favicon oficial
 ```
+
+## Painel administrativo (/admin)
+
+Acesse `http://localhost:8080/admin` (ou `/admin/` no servidor sem Docker).
+
+- **Acesso de demonstração:** usuário `admin`, senha `ioa2026`. Não é autenticação real — em produção, o login deve ser feito no servidor.
+- **Visão geral:** cursos publicados, ocupação geral, receita prevista, próximos eventos e últimas inscrições.
+- **Cursos e eventos:** busca, filtros por situação, ordenação; criar, editar, duplicar, publicar/despublicar (rascunho) e excluir. O editor tem agenda, vagas, valor, capa (fotos da unidade ou envio de foto), docente, conteúdo da página, módulos do programa, certificação e pré-visualização do card em tempo real.
+- **Docentes:** editar dados e trocar a foto (use PNG recortado com fundo transparente), adicionar e remover.
+- **Página inicial:** títulos, textos e fotos de cada seção (use `*asteriscos*` para o trecho em destaque dourado).
+- **Inscrições:** pré-inscrições feitas no site, com exportação em CSV. Cada inscrição ocupa uma vaga do curso.
+- **Backup e dados:** exportar/importar JSON e restaurar o conteúdo original.
+
+**Importante:** como o protótipo não tem servidor, as alterações ficam salvas no `localStorage` **do navegador em que foram feitas**. Outra pessoa (ou outro navegador) verá os dados originais. Para levar as alterações a outra máquina, use *Backup e dados → Exportar* e depois *Importar*. Em produção, `IOA_STORE` (fim de `js/data.js`) deve ser trocado por chamadas a uma API.
 
 ## Identidade visual aplicada
 

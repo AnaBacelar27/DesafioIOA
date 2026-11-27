@@ -266,7 +266,7 @@
       "</ul></div>" +
       '<div class="course-hero__media">' + I.coverHTML(c, { green: c.categoria === "Anatomia" }) +
       I.profCutout(prof, "hero") +
-      '<span class="course-hero__credit">' + (pic ? "Fotografia oficial da unidade" : "Capa ilustrativa — fotografia pendente") +
+      '<span class="course-hero__credit">' + (pic ? (pic.oficial ? "Fotografia oficial da unidade" : "Imagem do curso") : "Capa ilustrativa — fotografia pendente") +
       (prof ? '<span class="course-hero__prof">Docente responsável: <strong>' + esc(prof.nome) + "</strong>" + (prof.demo ? " (perfil fictício)" : "") + "</span>" : "") + "</span>" +
       "</div></div></section>" +
 
@@ -451,7 +451,7 @@
         '<div class="modal__body">' + stepsHTML(3) +
         '<div class="confirm-hero"><span class="confirm-hero__icon">' + icon("check") + "</span>" +
         '<h3 class="h4">Pré-inscrição simulada com sucesso</h3>' +
-        '<p class="muted small">Protocolo de demonstração <strong>' + F.protocol("INS") + "</strong></p></div>" +
+        '<p class="muted small">Protocolo de demonstração <strong>' + esc(data.protocolo) + "</strong></p></div>" +
         F.summaryHTML([
           ["Curso", esc(c.titulo)],
           ["Data", esc(I.fmtRange(c.dataInicio, c.dataFim))],
@@ -462,7 +462,7 @@
           ["Formação", esc(data.formacao)],
           ["Pagamento", esc(pg), true]
         ]) +
-        '<div class="notice" style="margin-top:1.25rem">' + icon("info") + "<span><strong>Vaga não reservada.</strong> Este protótipo não registra inscrições nem altera a lotação exibida. Em produção, a vaga seria confirmada após o pagamento.</span></div>" +
+        '<div class="notice" style="margin-top:1.25rem">' + icon("info") + "<span><strong>Demonstração.</strong> A inscrição fica registrada apenas neste navegador (visível no painel /admin). Em produção, a vaga seria confirmada após o pagamento.</span></div>" +
         '<div class="modal__foot" style="padding:1.5rem 0 0"><a class="btn btn--outline" href="' + I.routes.cursos + '">Ver outros cursos</a><button type="button" class="btn" data-close>Concluir</button></div>' +
         "</div>"
       );
@@ -491,6 +491,22 @@
         e.preventDefault();
         if (!F.validate(form)) return;
         data.pagamento = form.elements.pagamento.value;
+        data.protocolo = F.protocol("INS");
+        if (window.IOA_STORE) {
+          window.IOA_STORE.addInscricao({
+            protocolo: data.protocolo,
+            criadoEm: new Date().toISOString(),
+            cursoId: c.id,
+            cursoTitulo: c.titulo,
+            nome: data.nome,
+            email: data.email,
+            telefone: data.telefone,
+            formacao: data.formacao,
+            cidade: data.cidade || "",
+            pagamento: data.pagamento,
+            valor: c.preco
+          });
+        }
         I.modal.setContent(step3(), "Inscrição", c.titulo);
         I.toast("Pré-inscrição simulada — nenhum pagamento processado.");
       });

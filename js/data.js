@@ -996,5 +996,120 @@ window.IOA_DATA = (function () {
     }
   ];
 
-  return { config, professores, cursos, imagens: IMG };
+  /* ------------------------------------------------------------------
+     Conteúdo editável da página inicial (painel /admin → "Página inicial").
+     Trechos entre *asteriscos* recebem o destaque dourado.
+     ------------------------------------------------------------------ */
+  const conteudo = {
+    "hero.titulo": "Ensino odontológico de excelência em um *espaço premium.*",
+    "hero.texto": "Prática clínica supervisionada, laboratório de anatomia e uma rede de profissionais que impulsiona a sua carreira — tudo em uma só estrutura, em São Luís.",
+    "hero.imagem": IMG.fachada.src,
+    "ensino.titulo": "Da teoria à prática clínica, *com quem é referência.*",
+    "ensino.texto": "Cursos de imersão e aperfeiçoamento em que o aluno aprende com professores experientes, pratica em pacientes sob supervisão e treina técnicas no laboratório de anatomia do ITC.",
+    "ensino.imagem": IMG.clinica.src,
+    "espaco.titulo": "Uma estrutura à altura da sua formação",
+    "espaco.texto": "Instalações projetadas para um aprendizado ideal, com clínica ampla, laboratório especializado e localização estratégica no Jardim Renascença.",
+    "galeria.1.imagem": IMG.laboratorio.src,
+    "galeria.1.legenda": "Laboratório ITC",
+    "galeria.2.imagem": IMG.clinica.src,
+    "galeria.2.legenda": "Clínica IOA",
+    "galeria.3.imagem": IMG.fachada.src,
+    "galeria.3.legenda": "Fachada da unidade",
+    "networking.titulo": "Conexões que impulsionam carreiras",
+    "networking.texto": "Cada curso é também um ponto de encontro: colegas de profissão, professores e uma rede presente nas cinco regiões do país.",
+    "cursos.titulo": "Reserve sua vaga",
+    "cursos.texto": "Acompanhe a disponibilidade em tempo real e garanta seu lugar na próxima turma.",
+    "cta.titulo": "Seja um profissional de *excelência*"
+  };
+
+  return { config, professores, cursos, imagens: IMG, conteudo };
+})();
+
+/* ==========================================================================
+   Armazenamento das edições do painel /admin
+   --------------------------------------------------------------------------
+   Protótipo sem servidor: as alterações ficam no localStorage do navegador
+   e se sobrepõem aos dados padrão acima. Em produção, troque por uma API.
+   ========================================================================== */
+window.IOA_STORE = (function () {
+  "use strict";
+
+  const D = window.IOA_DATA;
+  const KEY = "ioa-admin:dados";
+  const KEY_INSC = "ioa-admin:inscricoes";
+  const copy = function (o) { return JSON.parse(JSON.stringify(o)); };
+
+  D.padrao = copy({ cursos: D.cursos, professores: D.professores, conteudo: D.conteudo });
+
+  function read(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v ? JSON.parse(v) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  const salvo = read(KEY, null);
+  if (salvo) {
+    if (Array.isArray(salvo.cursos)) D.cursos = salvo.cursos;
+    if (Array.isArray(salvo.professores)) D.professores = salvo.professores;
+    if (salvo.conteudo) D.conteudo = Object.assign({}, D.conteudo, salvo.conteudo);
+  }
+
+  /* Grava cursos, docentes e conteúdo. Lança erro legível se faltar espaço. */
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ cursos: D.cursos, professores: D.professores, conteudo: D.conteudo, salvoEm: new Date().toISOString() }));
+      return true;
+    } catch (e) {
+      throw new Error("Não foi possível salvar: o armazenamento do navegador está cheio. Use imagens menores ou remova fotos enviadas.");
+    }
+  }
+
+  function inscricoes() { return read(KEY_INSC, []); }
+
+  /* Registra uma inscrição feita no site e ocupa uma vaga do curso. */
+  function addInscricao(rec) {
+    const list = inscricoes();
+    list.unshift(rec);
+    try { localStorage.setItem(KEY_INSC, JSON.stringify(list)); } catch (e) { return false; }
+    const c = D.cursos.find(function (x) { return x.id === rec.cursoId; });
+    if (c && c.vagas.preenchidas < c.vagas.capacidade) {
+      c.vagas.preenchidas += 1;
+      try { save(); } catch (e) { /* lotação segue só na memória */ }
+    }
+    return true;
+  }
+
+  function setInscricoes(list) { localStorage.setItem(KEY_INSC, JSON.stringify(list)); }
+
+  function reset() {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(KEY_INSC);
+  }
+
+  function exportar() {
+    return { versao: 1, exportadoEm: new Date().toISOString(), cursos: D.cursos, professores: D.professores, conteudo: D.conteudo, inscricoes: inscricoes() };
+  }
+
+  function importar(obj) {
+    if (!obj || !Array.isArray(obj.cursos) || !Array.isArray(obj.professores)) throw new Error("Arquivo inválido: faltam cursos ou docentes.");
+    D.cursos = obj.cursos;
+    D.professores = obj.professores;
+    D.conteudo = Object.assign({}, D.padrao.conteudo, obj.conteudo || {});
+    save();
+    if (Array.isArray(obj.inscricoes)) setInscricoes(obj.inscricoes);
+  }
+
+  return {
+    save: save,
+    inscricoes: inscricoes,
+    addInscricao: addInscricao,
+    setInscricoes: setInscricoes,
+    reset: reset,
+    exportar: exportar,
+    importar: importar,
+    temEdicoes: function () { return !!salvo; }
+  };
 })();

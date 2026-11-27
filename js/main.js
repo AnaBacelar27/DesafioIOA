@@ -162,7 +162,7 @@ window.IOA = (function () {
 
   function img(src) {
     if (!src) return "";
-    return /^https?:/.test(src) ? src : url(src);
+    return /^(https?:|data:|blob:)/.test(src) ? src : url(src);
   }
 
   /* ---------------------------------------------------------------
@@ -236,8 +236,9 @@ window.IOA = (function () {
      --------------------------------------------------------------- */
   const clone = function (o) { return JSON.parse(JSON.stringify(o)); };
   const api = {
-    getCursos: function () { return Promise.resolve(clone(DATA.cursos)); },
-    getCurso: function (id) { return Promise.resolve(clone(DATA.cursos.find(function (c) { return c.id === id; }) || null)); },
+    // Cursos com `publicado: false` (rascunhos do painel) não aparecem no site
+    getCursos: function () { return Promise.resolve(clone(DATA.cursos.filter(function (c) { return c.publicado !== false; }))); },
+    getCurso: function (id) { return Promise.resolve(clone(DATA.cursos.find(function (c) { return c.id === id && c.publicado !== false; }) || null)); },
     getProfessor: function (id) { return Promise.resolve(clone(DATA.professores.find(function (p) { return p.id === id; }) || null)); }
   };
 
@@ -652,6 +653,27 @@ window.IOA = (function () {
   }
 
   /* ---------------------------------------------------------------
+     Conteúdo editável (painel /admin)
+     [data-cms="chave"] recebe o texto; *trecho* vira destaque.
+     [data-cms-src="chave"] recebe a imagem.
+     --------------------------------------------------------------- */
+  function richText(str, tag) {
+    return esc(str).replace(/\*([^*]+)\*/g, tag === "em" ? "<em>$1</em>" : '<span class="accent">$1</span>');
+  }
+
+  function applyContent(scope) {
+    const C = DATA.conteudo || {};
+    (scope || document).querySelectorAll("[data-cms]").forEach(function (el) {
+      const v = C[el.dataset.cms];
+      if (v != null) el.innerHTML = richText(v, el.dataset.cmsEm);
+    });
+    (scope || document).querySelectorAll("[data-cms-src]").forEach(function (el) {
+      const v = C[el.dataset.cmsSrc];
+      if (v) el.src = img(v);
+    });
+  }
+
+  /* ---------------------------------------------------------------
      Página inicial
      --------------------------------------------------------------- */
   function initHome() {
@@ -671,11 +693,11 @@ window.IOA = (function () {
     }
     const gal = document.getElementById("home-galeria");
     if (gal) {
-      const list = [
-        { src: DATA.imagens.laboratorio.src, alt: DATA.imagens.laboratorio.alt, caption: "Laboratório ITC — fotografia oficial" },
-        { src: DATA.imagens.clinica.src, alt: DATA.imagens.clinica.alt, caption: "Clínica IOA — fotografia oficial" },
-        { src: DATA.imagens.fachada.src, alt: DATA.imagens.fachada.alt, caption: "Fachada da unidade — fotografia oficial" }
-      ];
+      const C = DATA.conteudo || {};
+      const list = [1, 2, 3].map(function (n) {
+        const leg = C["galeria." + n + ".legenda"] || "";
+        return { src: C["galeria." + n + ".imagem"], alt: leg, caption: leg };
+      });
       bindGallery(gal, list);
     }
   }
@@ -687,6 +709,7 @@ window.IOA = (function () {
     renderHeader();
     renderFooter();
     initHeaderBehavior();
+    applyContent(document);
     if (PAGE === "home") initHome();
     refresh(document);
   }
@@ -720,7 +743,9 @@ window.IOA = (function () {
     lightbox: lightbox,
     bindGallery: bindGallery,
     toast: toast,
-    refresh: refresh
+    refresh: refresh,
+    richText: richText,
+    applyContent: applyContent
   };
 
   if (document.readyState === "loading") {

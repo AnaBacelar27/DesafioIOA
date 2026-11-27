@@ -7,6 +7,7 @@ COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 # Arquivos do site
 COPY index.html /usr/share/nginx/html/
 COPY pages/ /usr/share/nginx/html/pages/
+COPY admin/ /usr/share/nginx/html/admin/
 COPY css/ /usr/share/nginx/html/css/
 COPY js/ /usr/share/nginx/html/js/
 COPY assets/ /usr/share/nginx/html/assets/
