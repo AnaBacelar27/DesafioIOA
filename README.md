@@ -6,6 +6,8 @@ Repositório destinado à solução proposta pela equipe V12 à IOA.
 
 Protótipo navegável em **HTML5, CSS3 e JavaScript puro** (sem frameworks, backend ou banco de dados) enxuto em duas partes: uma **landing page** sobre ensino odontológico de excelência, espaço premium e networking, e a **reserva de vagas nos cursos** (catálogo + página de cada curso).
 
+> 📐 **Documentação técnica:** linguagens, tecnologias, arquitetura e diagramas em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+
 ## Como executar
 
 ### Opção 1 — Docker (recomendado)
